@@ -34,7 +34,7 @@
     startScore: [0, 0],
     gameEndHold: 20,
     startNear: 0,
-    changeEnds: true,
+    changeEnds: false,
     countries: ['', ''],
   };
   const DEFAULT_LOOK = { theme: 'tour', scale: 1, position: 'tl', showHeader: false };
@@ -311,7 +311,7 @@
       inputs.bestOf.value = String(c.bestOf);
       inputs.firstServer.value = String(c.firstServer);
       inputs.startNear.value = String(c.startNear || 0);
-      inputs.changeEnds.checked = c.changeEnds !== false;
+      inputs.changeEnds.checked = c.changeEnds === true;
       countries.forEach((el, side) => (el.value = (c.countries && c.countries[side]) || ''));
       inputs.title.value = c.title || '';
       inputs.startScore.value = c.startScore && (c.startScore[0] || c.startScore[1]) ? c.startScore.join('-') : '';
