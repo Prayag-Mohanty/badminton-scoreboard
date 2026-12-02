@@ -91,13 +91,24 @@
 
   // ---------------------------------------------------------------- screens
 
-  function show(screen) {
-    for (const s of ['setup', 'score', 'export']) $(`#screen-${s}`).hidden = s !== screen;
+  let currentScreen = 'setup';
+
+  // The steps in the top bar double as navigation once scoring has started.
+  function updateSteps() {
     const order = ['setup', 'score', 'export'];
     $$('.step').forEach((el) => {
-      el.classList.toggle('active', el.dataset.step === screen);
-      el.classList.toggle('done', order.indexOf(el.dataset.step) < order.indexOf(screen));
+      const step = el.dataset.step;
+      el.classList.toggle('active', step === currentScreen);
+      el.classList.toggle('done', order.indexOf(step) < order.indexOf(currentScreen));
+      el.disabled = !!app.exporting || (step !== 'setup' && !app.started);
     });
+  }
+
+  function show(screen) {
+    currentScreen = screen;
+    for (const s of ['setup', 'score', 'export']) $(`#screen-${s}`).hidden = s !== screen;
+    updateSteps();
+    if (screen === 'setup') $('#start-btn').textContent = app.started ? 'Back to scoring →' : 'Start scoring →';
     if (screen !== 'score' && app.source && !player().isPaused()) player().pause();
     window.scrollTo(0, 0);
   }
@@ -157,7 +168,7 @@
     setRadio('startNear', String(c.startNear || 0));
     form.elements.country0.value = (c.countries && c.countries[0]) || '';
     form.elements.country1.value = (c.countries && c.countries[1]) || '';
-    form.elements.changeEnds.checked = c.changeEnds !== false;
+    form.elements.changeEnds.checked = c.changeEnds === true;
     form.elements.title.value = c.title || '';
     form.elements.pointsToWin.value = c.pointsToWin || 21;
     form.elements.winBy.value = String(c.winBy || 2);
@@ -691,7 +702,15 @@
   $('#point-far').addEventListener('click', () => addPointByCourt('far'));
   $('#point-near').addEventListener('click', () => addPointByCourt('near'));
   $('#undo').addEventListener('click', undo);
-  $('#back-setup').addEventListener('click', () => show('setup'));
+  $('#to-setup').addEventListener('click', () => show('setup'));
+  $$('.step').forEach((el) =>
+    el.addEventListener('click', () => {
+      if (el.disabled || el.dataset.step === currentScreen) return;
+      if (el.dataset.step === 'setup') show('setup');
+      else if (el.dataset.step === 'score') startScoring(); // re-applies any setup changes
+      else openExport();
+    })
+  );
   $('#to-export').addEventListener('click', openExport);
   $('#stage').addEventListener('click', togglePlay);
 
@@ -816,6 +835,7 @@
     await loadFlags();
     const controller = new AbortController();
     app.exporting = controller;
+    updateSteps();
     let wakeLock = null;
     try {
       if (navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen');
@@ -886,6 +906,7 @@
       console.error(e);
     } finally {
       app.exporting = null;
+      updateSteps();
       if (wakeLock) wakeLock.release().catch(() => null);
       $('#export-browser').disabled = false;
       $('#export-kit').disabled = false;

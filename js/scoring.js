@@ -48,7 +48,7 @@
     // the camera) when the video starts, and whether players change ends
     // (after each game, and mid-way through the deciding game).
     startNear: 0,
-    changeEnds: true,
+    changeEnds: false, // off by default: many recordings are casual games where nobody switches
   };
 
   function normalizeConfig(cfg) {
@@ -63,7 +63,7 @@
     c.startScore = [parseInt(c.startScore && c.startScore[0], 10) || 0, parseInt(c.startScore && c.startScore[1], 10) || 0];
     c.gameEndHold = Math.max(0, Number(c.gameEndHold) || 0);
     c.startNear = parseInt(c.startNear, 10) === 1 ? 1 : 0;
-    c.changeEnds = c.changeEnds !== false && c.changeEnds !== 'false';
+    c.changeEnds = c.changeEnds === true || c.changeEnds === 'true';
     if (!FORMAT_NAMES[c.format]) c.format = 'singles';
     if (!CATEGORY_PREFIX[c.category] && c.category !== 'O') c.category = 'O';
     if (c.format === 'singles' && c.category === 'X') c.category = 'O';
